@@ -1,6 +1,6 @@
 import test from 'node:test';
 // dsh-privmask 可靠性测试（数据全部码点/碎片构造，源码无敏感字面）
-import { apply } from '../lib/index.js';
+import { apply, resolveConfig } from '../lib/index.js';
 import { createEngine } from '../lib/engine.js';
 import { restoreJson } from '../lib/restore.js';
 test('dsh-privmask reliability', async () => {
@@ -126,6 +126,41 @@ const H5 = makeHarness({ enabled: false });
 t('F4 总开关关', (await H5.dispatch('密钥 ' + S.sk)).includes(S.sk));
 const H6 = makeHarness({ redactPaths: true });
 t('F5 路径脱敏开', (await H6.dispatch('/Users/alice/secret.txt')).includes('secret.txt') === false);
+
+// F6-F9. dsh-session 引用是机器 URI，longTokens 不得改写其 base64url 载荷（issue #5）
+const sessionRefEngine = createEngine(resolveConfig({}));
+const sessionIdForRef = 'session-' + '11111111-1111-1111-1111-111111111111';
+const sessionPayload = Buffer.from(JSON.stringify(sessionIdForRef), 'utf8').toString('base64url');
+const sessionRef = 'dsh-session:' + sessionPayload;
+const sessionRefMessage = '@[测试会话](' + sessionRef + ') 你好';
+const sessionRefRes1 = sessionRefEngine.maskPreStep('sess-ref-1', [
+  { role: 'user', content: [{ type: 'text', text: sessionRefMessage }] },
+]);
+const sessionRefText1 = sessionRefRes1.messages[0].content[0].text;
+t('F6 默认 longTokens 保留 dsh-session 引用', sessionRefRes1.changed === false && sessionRefText1 === sessionRefMessage, sessionRefText1);
+
+const sessionMap = sessionRefEngine.reverseMap(sessionRefRes1.rctx);
+const sessionRefPayloadWithUrlChars = 'A'.repeat(30) + '-_' + 'B'.repeat(30);
+const sessionRefUrlChars = 'dsh-session:' + sessionRefPayloadWithUrlChars;
+const b64Token = 'Zm9v'.repeat(16);
+const mixedSessionText = sessionRefUrlChars + ' token=' + b64Token;
+const mixedSessionRes = sessionRefEngine.maskPreStep('sess-ref-2', [
+  { role: 'user', content: [{ type: 'text', text: mixedSessionText }] },
+]);
+const mixedSessionOut = mixedSessionRes.messages[0].content[0].text;
+const mixedSessionMap = sessionRefEngine.reverseMap(mixedSessionRes.rctx);
+t('F7 base64url 引用与普通长串混排', mixedSessionRes.changed === true
+  && mixedSessionOut.includes(sessionRefUrlChars)
+  && !mixedSessionOut.includes(b64Token)
+  && mixedSessionOut.includes('[REDACTED_')
+  && [...mixedSessionMap.values()].includes(b64Token)
+  && ![...mixedSessionMap.values()].includes(sessionRefUrlChars), mixedSessionOut);
+
+const mixedSessionRes2 = sessionRefEngine.maskPreStep('sess-ref-2', [
+  { role: 'user', content: [{ type: 'text', text: mixedSessionOut }] },
+]);
+t('F8 dsh-session 混排二次脱敏幂等', mixedSessionRes2.changed === false && mixedSessionRes2.messages[0].content[0].text === mixedSessionOut);
+t('F9 引用原值不进入反向映射', sessionMap.size === 0 && sessionRefText1.includes(sessionPayload), JSON.stringify([...sessionMap]));
 
 // G. 多请求交替
 const HA = makeHarness({});
@@ -1138,7 +1173,6 @@ t('AG4 OCR 失败文本剥离 Windows/POSIX 路径', ag4Text.includes('图片本
 // AI. 0.1.7 的 volatile 活引用：config 传的是 { get() } 盒，用户改设置后下一次请求即生效
 // AJ. resolveConfig 是唯一入口：schemastery ≥3.18.4 上 Config() 会把 volatile 字段解析成活引用盒，
 //     直接当值用会炸（cfg.preserveValues.includes is not a function），所有内部消费者必须走 resolveConfig
-const { resolveConfig } = await import('../lib/index.js');
 const ajCfg = resolveConfig({ enabled: true, customTerms: ['欧阳雪'], nonTextPolicy: 'block' });
 t('AJ1 resolveConfig 解盒：值都是普通类型',
   typeof ajCfg.enabled === 'boolean' && Array.isArray(ajCfg.customTerms) && Array.isArray(ajCfg.preserveValues)

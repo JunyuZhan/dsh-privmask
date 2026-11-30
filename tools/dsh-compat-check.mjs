@@ -8,7 +8,7 @@
  * 直接解两个版本对比即可，不用重新下载。
  *
  * 用法：
- *   node tools/dsh-compat-check.mjs                 # 默认核对旧官方线与当前 latest
+ *   node tools/dsh-compat-check.mjs                 # 默认核对当前 latest 与 alpha
  *   node tools/dsh-compat-check.mjs 0.1.6-alpha.2   # 指定版本
  */
 import { execFileSync } from 'node:child_process';
@@ -19,8 +19,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_DIR = join(ROOT, '.dsh-versions');
 
-/** 默认核对：旧官方线（客户端 inject 声明的 runtime 只在这条线上存在）+ 当前 latest / alpha。 */
-const DEFAULT_VERSIONS = ['0.1.1-rc.2', '0.2.1-rc.5', '0.2.2-alpha.2'];
+/** 默认核对：当前 latest / alpha；历史版本只在显式指定或 CI 兼容矩阵中核对。 */
+const DEFAULT_VERSIONS = ['0.2.2-rc.5', '0.2.3-alpha.3'];
 
 /** 需要留存的包：每个缝的归属包，以及浏览器端模块表相关包。 */
 const PACKAGES = [
@@ -53,7 +53,8 @@ const SEAMS = [
   { id: 'agent-loop 请求标记', pkg: '@deepseek-ai/dsh-agent-loop', needle: 'markAgentLoopRequest', required: true, note: '脱敏副本重入水瀑的放行前提' },
   { id: 'llm.resolveModelInfo', pkg: '@deepseek-ai/dsh-llm', needle: 'resolveModelInfo', required: false, note: 'localOcr 的图片模态改写' },
   // 0.1.2 起在 dsh-tools；0.2.2-alpha.2 把 PTC 子派发搬进新包 dsh-tool-executor-ptc
-  // （水瀑名与签名不变，插件仍按事件名软注册，因此两种归属都算命中）
+  // （水瀑名与签名不变，插件仍按事件名软注册，因此两种归属都算命中）。
+  // 若执行器包尚未随 alpha 发布，此项按可选能力降级，不影响核心脱敏链路。
   {
     id: 'tools/ptc-dispatch-log',
     required: false,
@@ -154,7 +155,7 @@ async function ensurePackage(name, version, versionDir) {
 /** 我们已经逐缝核对过、并写进 docs/compatibility.md 的宿主版本；`--upstream` 用它判断「上游是否出现未核对版本」。 */
 const VERIFIED_VERSIONS = [
   '0.1.1-rc.2', '0.1.5-rc.2', '0.1.5-rc.3', '0.1.6-alpha.2', '0.1.7-alpha.2', '0.1.7-rc.2',
-  '0.2.1-rc.5', '0.2.2-alpha.2',
+  '0.2.1-rc.5', '0.2.2-alpha.2', '0.2.2-rc.5', '0.2.3-alpha.3',
 ];
 
 const upstreamOnly = process.argv.includes('--upstream');

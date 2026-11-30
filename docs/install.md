@@ -2,8 +2,8 @@
 
 ## 先确认你用的是哪种 DSH
 
-- **DSH Desktop（桌面版）**：侧栏有「插件」入口。绝大多数用户是这种（当前桌面运行时
-  0.2.1-rc.5 实测）。
+- **DSH Desktop（桌面版）**：侧栏有「插件」入口。绝大多数用户是这种（当前社区环境已覆盖
+  DSH Desktop 0.2.2-rc.5）。
 - **dsh CLI / web profile**：在终端里跑 `dsh web` 的自部署或开发环境。
 
 两种方式装的都是同一个 npm 包 `dsh-privmask`，区别只在装进哪个 profile。
@@ -75,7 +75,7 @@ DSH Desktop **自带 CLI 与运行时**（Node 24 + pnpm 11），只是不一定
 注意事项：
 
 - 安装只是把包装进 profile 并登记挂载，**不会读取或上传任何聊天内容**。
-- **已在 DSH Desktop 0.2.1-rc.5 实测**：用自带 CLI 执行
+- **已在 DSH Desktop 0.2.1-rc.5 实测；0.2.2-rc.5 用户环境亦完成安装（issue #5）**：用自带 CLI 执行
   `plugin --profile <profile> add dsh-privmask` 会自动写入 profile 依赖、把 `dsh-privmask`
   加进 `dsh.profile.bundles`、并给 pnpm 的 `minimumReleaseAgeExclude` 加白名单；重启后插件挂载、
   卡片进入客户端模块表、profile 版本与 npm 一致（`node tools/smoke.mjs` 8/8 通过）。
@@ -140,7 +140,7 @@ headless / 没有插件页的宿主，直接在 profile 里挂载并配置：
   不需要用户单独装 node/pnpm；用户自己装的 node 只影响 CLI/开发用法。
 - **Node 版本（CLI 用法）**：本包声明 `>=18`，CI 在 Node 18/20/22 运行，本仓库同时在 Node 24 手工验证。
 - **官方包与开发线**：浏览器端同时适配官方 npm `@deepseek-ai/dsh`（0.1.0-rc.6 / 0.1.1-rc.2 旧线，
-  与 0.1.5-rc.2 当前 latest）；若默认 registry 是镜像源且新版本未同步，更新时可显式指定官方源：
+  与 0.2.2-rc.5 当前 latest）；若默认 registry 是镜像源且新版本未同步，更新时可显式指定官方源：
   `dsh plugin --profile web update dsh-privmask --registry=https://registry.npmjs.org`。
 - **“Already up to date”或安装报“最小发布期”**：pnpm 11 供应链策略会拦截刚发布（未过发布期）的版本，
   把对应版本加入 profile 的 `pnpm-workspace.yaml` 白名单即可：

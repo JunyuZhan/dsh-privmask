@@ -3,7 +3,21 @@
 本项目的所有重要变更都会记录在此文件。
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.2.52] - 2026-11-30
+
+### 修复
+
+- **保留跨会话引用 URI**：默认开启 `longTokens` 时，`dsh-session:` 后面的 base64url 载荷不再被 b64
+  规则误脱敏；普通长串仍照常遮罩。修复跨会话 `@` 引用触发
+  `invalid session reference URI` 的问题，并覆盖默认配置、base64url 字符、混排、幂等与反向映射回归
+  （reliability 201 → 205，issue #5）。
+
+### 兼容性
+
+- 复核当前 `@deepseek-ai/dsh` `latest = next = 0.2.2-rc.5` 与 `alpha = 0.2.3-alpha.3`：核心宿主缝、
+  设置 API 与客户端设置 API 全部存在，无需改运行代码。
+- `0.2.3-alpha.3` 的配套 PTC 执行器包尚未发布，仅 `run_code` 子派发日志遮罩按设计降级；不承诺兼容
+  所有历史版本，CI 保留代表性历史线与当前 stable/alpha 矩阵。
 
 ### 安全扫描
 

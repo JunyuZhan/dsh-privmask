@@ -6,13 +6,15 @@
 
 - 0.1.0-rc.6 / 0.1.1-rc.2（旧官方线）
 - 0.1.5-rc.2 / 0.1.5-rc.3、0.1.6-alpha.2、0.1.7-rc.2
-- 0.2.1-rc.5（当前 latest/next）与 0.2.2-alpha.2（alpha）
+- 0.2.1-rc.5 / 0.2.2-alpha.2（历史核对）
+- 0.2.2-rc.5（当前 latest/next）与 0.2.3-alpha.3（当前 alpha）
 
 核心出站脱敏、落盘遮罩、设置开关在各线上均可用。
 
 > run_code 子派发日志遮罩仅在宿主提供 `tools/ptc-dispatch-log`（dsh ≥ 0.1.2）时自动启用——
 > 0.2.2-alpha.2 起该水瀑随 PTC 执行器搬到 `@deepseek-ai/dsh-tool-executor-ptc`，水瀑名与签名不变
-> （插件按事件名软注册，照常生效）；旧官方版无此事件属宿主能力差异。
+> （插件按事件名软注册，照常生效）；旧官方版无此事件属宿主能力差异。0.2.3-alpha.3 对应的
+> PTC 执行器包尚未发布，因此该版本仅降级 `run_code` 子派发日志遮罩，核心脱敏链路不受影响。
 > 客户端模块依赖里 `@deepseek-ai/dsh-client-runtime` 自 0.1.2 起已不存在（后继为
 > `@deepseek-ai/dsh-client-modules`），该条目在新版按未知依赖跳过，卡片仍正常加载。
 
@@ -50,6 +52,11 @@
   `@deepseek-ai/dsh-tool-executor-ptc`（水瀑名与签名不变），自检脚本已按「两种归属任一命中」处理。
   另外 0.2.2 删除了 `dsh-tools.mode`，PTC 由挂载 `dsh-tool-executor-ptc` 决定；旧 profile 写死
   `mode: ptc` 的配置需改挂载方式，否则 `run_code` 不存在、PTC 缝静默不触发。
+- **0.2.2-rc.5 / 0.2.3-alpha.3（0.2.52）**：核心宿主缝、宿主设置 API、客户端设置 API 全部存在，
+  插件无需改运行代码。0.2.2-rc.5 的 PTC 日志缝正常；0.2.3-alpha.3 尚未发布配套
+  `@deepseek-ai/dsh-tool-executor-ptc@0.2.3-alpha.3`（最新为 alpha.2），因此只把 PTC 日志判为
+  可选降级。两版仍声明不存在于 npm 的 `@deepseek-ai/dsh-client-runtime`，宿主会跳过该未知模块，
+  卡片加载不受影响。
 
 详细证据与逐缝矩阵见 [docs/dev/dsh-research.md](dev/dsh-research.md)（开发记录，非用户文档）。
 

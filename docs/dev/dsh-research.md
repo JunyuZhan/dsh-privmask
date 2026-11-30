@@ -237,6 +237,23 @@ profile 的 `cordis.patch.yml` 出现 `redactNames: false` 等落盘值；dsh 0.
 **证据口径**：以上为编译产物 + 类型声明的源码逐缝核对——本机没有 0.2.x 真机宿主，故未做真机验证；
 0.1.7-rc.2 的真机结论仍以 §5.4 为准。0.2.x 声明建议按 `docs/development.md` 的冒烟清单各跑一次 `npm run smoke`。
 
+### 5.6 0.2.2-rc.5 / 0.2.3-alpha.3 复核（2026-11-30，issue #4）
+
+当前 npm `dist-tags` 为 `latest = next = 0.2.2-rc.5`、`alpha = 0.2.3-alpha.3`。用
+`node tools/dsh-compat-check.mjs 0.2.2-rc.5 0.2.3-alpha.3` 逐缝复核，结论：**宿主侧与卡片侧
+都不需要改运行代码**。
+
+| 缝 | 0.2.2-rc.5 | 0.2.3-alpha.3 |
+|---|---|---|
+| `llm/stream` / `prepareCall` / `resolveModelInfo` | 存在 | 存在 |
+| `agent/pre-step` / `tools/post-execute` / `agent-loop 请求标记` | 存在 | 存在 |
+| 宿主设置 API / 客户端设置 API | 存在 | 存在 |
+| session-id 请求头 / `attachments.readImage` / `pluginInventory` | 存在 | 存在 |
+| `tools/ptc-dispatch-log` | 存在（`dsh-tool-executor-ptc`） | 可选降级：配套执行器包尚未发布，最新只到 `0.2.3-alpha.2` |
+| `dsh.client.inject` 声明模块 | 除历史遗留 `dsh-client-runtime` 404 外均存在 | 同左；宿主跳过未知条目，卡片仍加载 |
+
+因此默认巡检矩阵更新为当前 stable/alpha；历史版本清单继续保留供回归，但不承诺遍历所有历史版本。
+
 ## 6. 后续改进方向（按优先级）
 
 1. **展示还原**：推动 dsh 官方提供外层可见的会话读取/改写缝或映射 RPC；
