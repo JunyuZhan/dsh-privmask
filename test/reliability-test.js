@@ -759,6 +759,41 @@ for await (const f of DU.sc.control()) {
 t('U5 展示层还原-control baseline队列', u5ok);
 t('U6 展示层还原-control queue帧', u6ok);
 
+// #8：严格注入的宿主拒绝访问 root；展示层服务也可能晚于插件加载。
+{
+  let stream, controller, sent;
+  const llm = {
+    async *stream(options) {
+      sent = options.messages[0].content[0].text;
+      yield { type: 'text-delta', index: 0, text: sent };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+  };
+  const ctx = {
+    get root() { throw new Error('cannot get property "root" without inject'); },
+    get(n) { return n === 'llm' ? llm : n === 'sessionController' ? controller : undefined; },
+    on(n, fn) { if (n === 'llm/stream') stream = fn; return () => {}; },
+  };
+  apply(ctx, { logRedactions: false });
+  const sessionId = 'sess-strict';
+  const history = {
+    page: async () => ({ records: [{ type: 'event', event: { type: 'user/message', data: { content: [{ type: 'text', text: P('EMAIL', 1) }] } } }] }),
+    follow: async function* () {}, control: async function* () {},
+  };
+  for (const turn of [1, 2]) {
+    if (turn === 2) controller = history;
+    sent = null;
+    const request = { provider: 't', model: 'm', sessionId, messages: [{ role: 'user', content: [{ type: 'text', text: S.email }] }] };
+    let reply = '';
+    for await (const chunk of stream(request, () => llm.stream(request))) {
+      if (chunk.type === 'text-delta') reply += chunk.text;
+    }
+    t(`U7.${turn} root 不可读时出站脱敏、流内还原`, sent === P('EMAIL', 1) && reply === S.email);
+    const page = await history.page({ address: { kind: 'session', sessionId } });
+    t(`U8.${turn} 历史展示先降级、服务就绪后恢复`, page.records[0].event.data.content[0].text === (turn === 1 ? P('EMAIL', 1) : S.email));
+  }
+}
+
 // W. 评审修复回归：Config 校验 / 自定义词表 / 白名单 / delta 跨分片重组
 let w1 = false;
 try { apply({}, { nonTextPolicy: 'x' }); } catch { w1 = true; }
